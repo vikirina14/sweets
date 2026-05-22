@@ -1,0 +1,450 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ recipe.title }} - Sweets Collection</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/recipe_detail.css' %}">
+</head>
+<body>
+
+    <!-- ШАПКА САЙТА (как на главной) -->
+    <header class="main-header">
+        <div class="header-content">
+            <a href="{% url 'index' %}" class="header-logo-text">Sweets Collection</a>
+            
+            <!-- Бургер кнопка (только для мобильных) -->
+            <button class="burger-btn" onclick="toggleMenu()">
+                <span class="burger-line"></span>
+                <span class="burger-line"></span>
+                <span class="burger-line"></span>
+            </button>
+            
+            <!-- Навигация для компьютера -->
+            <nav class="main-nav">
+                <ul class="nav-menu">
+                    <li><a href="{% url 'index' %}">Главная</a></li>
+                    <li><a href="/admin/">Админ-панель</a></li>
+                </ul>
+                
+                <!-- Кнопка Избранное (только ПК) -->
+                <a href="#" class="nav-favorites desktop-only" title="Избранное" id="favoritesBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </a>
+                
+                <!-- Выпадающие категории (только ПК) -->
+                <div class="nav-categories desktop-only">
+                    <button class="nav-categories-btn">
+                        Категории 
+                        <svg class="arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="nav-categories-dropdown">
+                        <a href="{% url 'index' %}#cake-section" class="dropdown-item">🎂 Торты</a>
+                        <a href="{% url 'index' %}#cookies-section" class="dropdown-item">🍪 Печенье</a>
+                        <a href="{% url 'index' %}#pastries-section" class="dropdown-item">🥐 Выпечка</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ВЫПАДАЮЩЕЕ МЕНЮ (только для мобильных) -->
+    <div class="dropdown-menu" id="dropdownMenu">
+        <div class="menu-content">
+            <div class="menu-section">
+                <h3 class="menu-title">📂 Категории</h3>
+                <ul class="menu-list">
+                    <li>
+                        <a href="{% url 'index' %}#cake-section" class="menu-link">
+                            <span class="menu-icon">🎂</span>
+                            <span>Торты</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'index' %}#cookies-section" class="menu-link">
+                            <span class="menu-icon">🍪</span>
+                            <span>Печенье</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'index' %}#pastries-section" class="menu-link">
+                            <span class="menu-icon">🥐</span>
+                            <span>Выпечка</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="menu-divider"></div>
+            
+            <div class="menu-section">
+                <h3 class="menu-title">⭐ Избранное</h3>
+                <ul class="menu-list">
+                    <li>
+                        <a href="#" class="menu-link" onclick="toggleFavorites(); return false;">
+                            <span class="menu-icon">❤️</span>
+                            <span>Сохранённые рецепты</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="menu-divider"></div>
+            
+            <div class="menu-section">
+                <ul class="menu-list">
+                    <li>
+                        <a href="{% url 'index' %}" class="menu-link">
+                            <span class="menu-icon">🏠</span>
+                            <span>Главная</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/admin/" class="menu-link">
+                            <span class="menu-icon">⚙️</span>
+                            <span>Админ-панель</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВЫПАДАЮЩЕЕ ОКНО "ИЗБРАННОЕ" (ОТДЕЛЬНО) -->
+    <div class="favorites-dropdown" id="favoritesDropdown">
+        <div class="favorites-header">
+            <h3>❤️ Избранные рецепты</h3>
+            <button class="favorites-close" onclick="closeFavorites()">✕</button>
+        </div>
+        
+        <div class="favorites-content" id="favoritesList">
+            <!-- Сюда будут добавляться рецепты через JS -->
+        </div>
+        
+        <div class="favorites-empty" id="favoritesEmpty">
+            <p>🤍 Здесь пока нет избранных рецептов</p>
+            <a href="{% url 'index' %}#cake-section" class="favorites-browse" onclick="closeFavorites()">Посмотреть рецепты</a>
+        </div>
+        
+        <div class="favorites-footer">
+            <button class="btn-clear" onclick="clearFavorites()">Очистить всё</button>
+        </div>
+    </div>
+    
+    <!-- Затемнение фона для избранного -->
+    <div class="favorites-overlay" id="favoritesOverlay" onclick="closeFavorites()"></div>
+
+    <!-- ГЕРОЙ-СЕКЦИЯ -->
+    <section class="recipe-hero-new">
+        <div class="hero-container">
+            <div class="hero-image-wrapper">
+                {% if recipe.image %}
+                    <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="hero-img">
+                {% else %}
+                    <img src="https://via.placeholder.com/500x600/ffb6c1/ffffff?text=Recipe" alt="{{ recipe.title }}" class="hero-img">
+                {% endif %}
+                
+                <!-- Кнопка "В избранное" на фото -->
+                <button class="favorite-toggle hero-favorite" 
+                        onclick="toggleFavorite({{ recipe.id }}, '{{ recipe.title }}', '{{ recipe.category.name }}', '{{ recipe.image.url|default:"https://via.placeholder.com/80x80/ffb6c1/ffffff?text=Recipe" }}')" 
+                        title="Добавить в избранное">
+                    <svg class="heart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                </button>
+                
+                <div class="hero-badge">
+                    <span class="category-tag">{{ recipe.category.name }}</span>
+                    <div class="hero-meta">
+                        <div class="meta-box">
+                            <span class="meta-icon">⏱️</span>
+                            <span>{{ recipe.total_time }} мин</span>
+                        </div>
+                        <div class="meta-box">
+                            <span class="meta-icon">🍽️</span>
+                            <span>{{ recipe.servings }} порций</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="hero-info">
+                <span class="recipe-label">Рецепт</span>
+                <h1 class="recipe-main-title">{{ recipe.title }}</h1>
+                <p class="recipe-main-desc">{{ recipe.description }}</p>
+                
+                <div class="hero-actions">
+                    <a href="{% url 'index' %}" class="btn-back">
+                        ← Назад к рецептам
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ (ДВЕ КОЛОНКИ) -->
+    <main class="recipe-main">
+        <div class="recipe-grid">
+            
+            <!-- ЛЕВАЯ КОЛОНКА: Ингредиенты -->
+            <aside class="ingredients-column">
+                <div class="section-title">
+                    <span class="section-emoji">🥣</span>
+                    <h2>Ингредиенты</h2>
+                </div>
+                
+                <div class="ingredients-full">
+                    {% for line in ingredients_list %}
+                        {% if ':' in line and 'для' in line|lower %}
+                            <div class="ingredient-section-title">{{ line }}</div>
+                        {% else %}
+                            {% if line.strip %}
+                                <div class="ingredient-row">
+                                    <span class="check-icon">✓</span>
+                                    <span class="ingredient-text">{{ line }}</span>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </aside>
+
+            <!-- ПРАВАЯ КОЛОНКА: Шаги -->
+            <div class="steps-column">
+                <div class="section-title">
+                    <span class="section-emoji">👨‍</span>
+                    <h2>Приготовление</h2>
+                </div>
+                
+                <div class="steps-list">
+                    {% for item in instructions_processed %}
+                        {% if item.is_header %}
+                            <div class="instruction-section-title">{{ item.text }}</div>
+                        {% else %}
+                            <div class="step-item">
+                                <div class="step-circle">{{ item.step_num }}</div>
+                                <div class="step-text">{{ item.text }}</div>
+                            </div>
+                        {% endif %}
+                    {% empty %}
+                        <p style="color: #888;">Инструкция пока не добавлена.</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Советы -->
+                <section class="chef-tips">
+                    <div class="section-title">
+                        <span class="section-emoji">💡</span>
+                        <h2>Советы от шефа</h2>
+                    </div>
+                    <div class="tips-box">
+                        <p>{{ recipe.description }}</p>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ПОДВАЛ -->
+    <footer class="footer">
+        <p>&copy; 2026 Sweets Collection. Все права защищены.</p>
+    </footer>
+
+    <!-- Кнопка "Вернуться наверх" -->
+    <button id="scrollToTopBtn" class="scroll-top-btn" onclick="scrollToTop()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <!-- СКРИПТЫ -->
+    <script>
+        // === ИНИЦИАЛИЗАЦИЯ ===
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFavorites();
+            updateFavoriteButton();
+        });
+
+        // === ЛОГИКА ИЗБРАННОГО ===
+        function toggleFavorite(id, title, category, image) {
+            let favorites = JSON.parse(localStorage.getItem('sweetsFavorites')) || [];
+            const index = favorites.findIndex(fav => fav.id == id);
+            
+            if (index === -1) {
+                favorites.push({ id, title, category, image });
+                showNotification('✨ Добавлено в избранное!');
+            } else {
+                favorites.splice(index, 1);
+                showNotification('🗑️ Удалено из избранного');
+            }
+            
+            localStorage.setItem('sweetsFavorites', JSON.stringify(favorites));
+            renderFavorites();
+            updateFavoriteButton();
+        }
+
+        function updateFavoriteButton() {
+            const favorites = JSON.parse(localStorage.getItem('sweetsFavorites')) || [];
+            const recipeId = {{ recipe.id }};
+            const isFavorite = favorites.some(fav => fav.id == recipeId);
+            
+            const btn = document.querySelector('.hero-favorite');
+            if (btn) {
+                btn.classList.toggle('active', isFavorite);
+            }
+        }
+
+        function renderFavorites() {
+            const favorites = JSON.parse(localStorage.getItem('sweetsFavorites')) || [];
+            const list = document.getElementById('favoritesList');
+            const empty = document.getElementById('favoritesEmpty');
+            
+            if (favorites.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            
+            empty.style.display = 'none';
+            list.innerHTML = favorites.map(fav => `
+                <div class="favorite-item">
+                    <img src="${fav.image}" alt="${fav.title}" class="favorite-image">
+                    <div class="favorite-info">
+                        <h4>${fav.title}</h4>
+                        <span class="favorite-category">${getCategoryEmoji(fav.category)} ${fav.category}</span>
+                    </div>
+                    <a href="/recipe/${fav.id}/" class="favorite-view">👁️</a>
+                </div>
+            `).join('');
+        }
+
+        function getCategoryEmoji(category) {
+            const emojis = { 'Торты': '🎂', 'Печенье': '🍪', 'Выпечка': '🥐' };
+            return emojis[category] || '🍰';
+        }
+
+        function clearFavorites() {
+            if (confirm('Удалить все рецепты из избранного?')) {
+                localStorage.removeItem('sweetsFavorites');
+                renderFavorites();
+                updateFavoriteButton();
+                showNotification('🧹 Избранное очищено!');
+            }
+        }
+
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.textContent = message;
+            notif.style.cssText = `
+                position: fixed;
+                bottom: 100px;
+                right: 30px;
+                background: #d63384;
+                color: white;
+                padding: 12px 25px;
+                border-radius: 50px;
+                font-weight: 500;
+                z-index: 2000;
+                animation: slideIn 0.3s ease;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 2500);
+        }
+
+        const animStyle = document.createElement('style');
+        animStyle.textContent = `@keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; }}`;
+        document.head.appendChild(animStyle);
+
+        // === УПРАВЛЕНИЕ ОКНОМ ИЗБРАННОГО ===
+        const favoritesBtn = document.getElementById('favoritesBtn');
+        const favoritesDropdown = document.getElementById('favoritesDropdown');
+        const favoritesOverlay = document.getElementById('favoritesOverlay');
+
+        function toggleFavorites() {
+            favoritesDropdown.classList.toggle('active');
+            favoritesOverlay.classList.toggle('active');
+            if(favoritesBtn) favoritesBtn.classList.toggle('active');
+            document.body.style.overflow = favoritesDropdown.classList.contains('active') ? 'hidden' : 'auto';
+        }
+
+        function closeFavorites() {
+            favoritesDropdown.classList.remove('active');
+            favoritesOverlay.classList.remove('active');
+            if(favoritesBtn) favoritesBtn.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        if (favoritesBtn) {
+            favoritesBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggleFavorites();
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (favoritesDropdown?.classList.contains('active') && 
+                !favoritesDropdown.contains(e.target) && 
+                !favoritesBtn?.contains(e.target)) {
+                closeFavorites();
+            }
+        });
+
+        // === БУРГЕР-МЕНЮ ===
+        function toggleMenu() {
+            const menu = document.getElementById('dropdownMenu');
+            const burger = document.querySelector('.burger-btn');
+            const body = document.body;
+            
+            menu.classList.toggle('active');
+            burger.classList.toggle('active');
+            
+            if (menu.classList.contains('active')) {
+                body.style.overflow = 'hidden';
+            } else {
+                body.style.overflow = 'auto';
+            }
+        }
+
+        document.querySelectorAll('.menu-link').forEach(link => {
+            link.addEventListener('click', () => {
+                const menu = document.getElementById('dropdownMenu');
+                const burger = document.querySelector('.burger-btn');
+                menu.classList.remove('active');
+                burger.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('dropdownMenu');
+            const burger = document.querySelector('.burger-btn');
+            if (menu.classList.contains('active') && !menu.contains(e.target) && !burger.contains(e.target)) {
+                menu.classList.remove('active');
+                burger.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // === КНОПКА "НАВЕРХ" ===
+        const scrollBtn = document.getElementById('scrollToTopBtn');
+        window.addEventListener('scroll', () => {
+            if (scrollBtn) {
+                if (window.scrollY > 400) {
+                    scrollBtn.classList.add('visible');
+                } else {
+                    scrollBtn.classList.remove('visible');
+                }
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+
+</body>
+</html>
